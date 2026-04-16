@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>The Bellman Target: An Intuitive Guide</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.75;
+      color: #1a1a2e;
+      background: #fdf8ef;
+      padding: 30px 20px;
+    }
+    .page {
+      max-width: 900px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.10);
+      padding: 48px 56px;
+    }
+
+    /* Header */
+    .header {
+      text-align: center;
+      margin-bottom: 36px;
+      border-bottom: 3px solid #d97706;
+      padding-bottom: 24px;
+    }
+    .header h1 { font-size: 1.85em; font-weight: 800; line-height: 1.3; }
+    .header h3 { font-size: 1em; font-weight: 500; color: #d97706; margin-top: 6px; }
+    .header .subtitle { margin-top: 8px; font-size: 1em; color: #555; }
+
+    /* Section heading */
+    .section-heading {
+      font-size: 1.12em;
+      font-weight: 800;
+      color: #1a1a2e;
+      margin-bottom: 14px;
+      padding-bottom: 6px;
+      border-bottom: 2px solid #e0e0e0;
+    }
+
+    /* ── Analogy section ── */
+    .analogy-section { margin-bottom: 36px; }
+
+    .analogy-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 16px;
+    }
+    .analogy-card {
+      border-radius: 10px;
+      padding: 20px;
+      font-size: 0.93em;
+    }
+    .ac-gps  { background: #eff6ff; border: 1px solid #bfdbfe; border-top: 4px solid #2563eb; }
+    .ac-rl   { background: #fffbeb; border: 1px solid #fde68a; border-top: 4px solid #d97706; }
+    .analogy-card h3 { font-weight: 800; font-size: 0.97em; margin-bottom: 8px; }
+    .ac-gps h3 { color: #1e3a8a; }
+    .ac-rl  h3 { color: #92400e; }
+    .analogy-card p { color: #444; }
+
+    .core-definition {
+      background: #1a1a2e;
+      border-radius: 10px;
+      padding: 22px 28px;
+      margin-bottom: 36px;
+    }
+    .core-definition .def-label {
+      font-size: 0.8em;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #fbbf24;
+      margin-bottom: 10px;
+    }
+    .core-definition .def-formula {
+      font-family: 'Courier New', monospace;
+      font-size: 1.15em;
+      color: #f8f8f2;
+      margin-bottom: 16px;
+      line-height: 2;
+    }
+    .hl-r     { color: #fbbf24; font-weight: 700; }
+    .hl-g     { color: #8be9fd; font-weight: 700; }
+    .hl-fv    { color: #a8ff78; font-weight: 700; }
+    .hl-err   { color: #ff79c6; font-weight: 700; }
+    .hl-alpha { color: #bd93f9; font-weight: 700; }
+
+    .def-parts {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    .def-part {
+      border-radius: 7px;
+      padding: 12px;
+      font-size: 0.88em;
+    }
+    .dp-r  { background: #1f1a00; border: 1px solid #fbbf24; }
+    .dp-g  { background: #001f2a; border: 1px solid #8be9fd; }
+    .dp-fv { background: #0a1f0a; border: 1px solid #a8ff78; }
+    .def-part .part-sym {
+      font-family: 'Courier New', monospace;
+      font-weight: 800;
+      font-size: 1.05em;
+      margin-bottom: 4px;
+    }
+    .dp-r  .part-sym { color: #fbbf24; }
+    .dp-g  .part-sym { color: #8be9fd; }
+    .dp-fv .part-sym { color: #a8ff78; }
+    .def-part p { color: #ccc; line-height: 1.55; }
+
+    /* ── Formula dissection ── */
+    .formula-section { margin-bottom: 36px; }
+
+    .formula-dissect {
+      border: 2px solid #e0e0e0;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+    .fd-formula-row {
+      background: #1a1a2e;
+      padding: 16px 20px;
+      font-family: 'Courier New', monospace;
+      font-size: 1.1em;
+      color: #f8f8f2;
+      text-align: center;
+      line-height: 2.2;
+    }
+    .fd-parts-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr 1fr 1fr;
+      border-top: 2px solid #e0e0e0;
+    }
+    .fd-part {
+      padding: 14px 12px;
+      text-align: center;
+      font-size: 0.88em;
+      border-right: 1px solid #e0e0e0;
+    }
+    .fd-part:last-child { border-right: none; }
+    .fd-part .fd-sym {
+      font-family: 'Courier New', monospace;
+      font-size: 1em;
+      font-weight: 800;
+      display: block;
+      margin-bottom: 4px;
+    }
+    .fdp-q   { background: #f0f4ff; } .fdp-q   .fd-sym { color: #1d4ed8; }
+    .fdp-a   { background: #fdf4ff; } .fdp-a   .fd-sym { color: #7c3aed; }
+    .fdp-r   { background: #fffbeb; } .fdp-r   .fd-sym { color: #d97706; }
+    .fdp-g   { background: #f0fdfa; } .fdp-g   .fd-sym { color: #0f766e; }
+    .fdp-fv  { background: #f0fdf4; } .fdp-fv  .fd-sym { color: #16a34a; }
+
+    /* ── TD Error visual ── */
+    .tderror-section { margin-bottom: 36px; }
+
+    .nudge-visual {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 24px 28px;
+      margin-bottom: 14px;
+    }
+    .nudge-track {
+      position: relative;
+      height: 36px;
+      margin: 16px 0 28px;
+    }
+    .nudge-line {
+      position: absolute;
+      top: 50%;
+      left: 5%;
+      right: 5%;
+      height: 3px;
+      background: #e2e8f0;
+      transform: translateY(-50%);
+      border-radius: 2px;
+    }
+    .nudge-line-fill {
+      position: absolute;
+      top: 50%;
+      left: 5%;
+      width: 40%;
+      height: 3px;
+      background: linear-gradient(to right, #d97706, #fbbf24);
+      transform: translateY(-50%);
+      border-radius: 2px;
+    }
+    .nudge-marker {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .nudge-dot {
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      border: 3px solid #fff;
+      box-shadow: 0 0 0 2px;
+    }
+    .nm-current { left: 5%;  } .nm-current .nudge-dot { background: #6b7280; box-shadow: 0 0 0 2px #6b7280; }
+    .nm-update  { left: 45%; } .nm-update  .nudge-dot { background: #d97706; box-shadow: 0 0 0 2px #d97706; }
+    .nm-target  { left: 95%; } .nm-target  .nudge-dot { background: #16a34a; box-shadow: 0 0 0 2px #16a34a; }
+    .nudge-mlabel {
+      position: absolute;
+      top: 100%;
+      margin-top: 4px;
+      font-size: 0.78em;
+      font-weight: 700;
+      white-space: nowrap;
+      transform: translateX(-50%);
+    }
+    .nm-current .nudge-mlabel { color: #6b7280; }
+    .nm-update  .nudge-mlabel { color: #d97706; }
+    .nm-target  .nudge-mlabel { color: #16a34a; }
+
+    .nudge-brace {
+      position: absolute;
+      font-size: 0.75em;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .brace-err {
+      top: -20px; left: 5%; width: 90%;
+      color: #dc2626;
+      text-align: center;
+    }
+    .brace-step {
+      top: -20px; left: 5%; width: 40%;
+      color: #d97706;
+      text-align: center;
+    }
+
+    .nudge-equations {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 10px;
+      font-size: 0.9em;
+    }
+    .ne-box {
+      border-radius: 7px;
+      padding: 12px 14px;
+    }
+    .ne-err  { background: #fff5f5; border: 1px solid #fca5a5; }
+    .ne-step { background: #fffbeb; border: 1px solid #fde68a; }
+    .ne-box .ne-label { font-weight: 800; margin-bottom: 4px; }
+    .ne-err  .ne-label { color: #dc2626; }
+    .ne-step .ne-label { color: #d97706; }
+    .ne-box .ne-formula {
+      font-family: 'Courier New', monospace;
+      font-size: 0.95em;
+      color: #1a1a2e;
+    }
+
+    /* ── Three methods comparison ── */
+    .methods-section { margin-bottom: 36px; }
+
+    .methods-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2px solid #e0e0e0;
+    }
+    .method-col {
+      border-right: 2px solid #e0e0e0;
+      display: flex;
+      flex-direction: column;
+    }
+    .method-col:last-child { border-right: none; }
+
+    .mc-header {
+      padding: 14px 16px;
+      font-weight: 800;
+      font-size: 0.95em;
+      text-align: center;
+    }
+    .mc-dp  .mc-header { background: #1d4ed8; color: #fff; }
+    .mc-ql  .mc-header { background: #d97706; color: #fff; }
+    .mc-dqn .mc-header { background: #7c3aed; color: #fff; }
+
+    .mc-body { padding: 16px; flex: 1; }
+
+    .mc-tag {
+      display: inline-block;
+      font-size: 0.75em;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-radius: 20px;
+      padding: 2px 9px;
+      margin-bottom: 10px;
+    }
+    .mc-dp  .mc-tag { background: #dbeafe; color: #1e3a8a; }
+    .mc-ql  .mc-tag { background: #fde68a; color: #78350f; }
+    .mc-dqn .mc-tag { background: #ddd6fe; color: #4c1d95; }
+
+    .mc-formula-box {
+      border-radius: 7px;
+      padding: 12px 10px;
+      font-family: 'Courier New', monospace;
+      font-size: 0.82em;
+      line-height: 1.9;
+      margin-bottom: 12px;
+    }
+    .mc-dp  .mc-formula-box { background: #eff6ff; color: #1e3a8a; }
+    .mc-ql  .mc-formula-box { background: #fffbeb; color: #78350f; }
+    .mc-dqn .mc-formula-box { background: #faf5ff; color: #4c1d95; }
+
+    .mc-target-box {
+      border-radius: 7px;
+      padding: 12px;
+      font-size: 0.88em;
+      margin-bottom: 10px;
+    }
+    .mc-dp  .mc-target-box { background: #dbeafe; border-left: 4px solid #1d4ed8; }
+    .mc-ql  .mc-target-box { background: #fde68a; border-left: 4px solid #d97706; }
+    .mc-dqn .mc-target-box { background: #ddd6fe; border-left: 4px solid #7c3aed; }
+
+    .mc-target-box .tbox-label {
+      font-size: 0.8em;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+    }
+    .mc-dp  .tbox-label { color: #1e3a8a; }
+    .mc-ql  .tbox-label { color: #78350f; }
+    .mc-dqn .tbox-label { color: #4c1d95; }
+
+    .mc-target-box .tbox-val {
+      font-family: 'Courier New', monospace;
+      font-weight: 700;
+      font-size: 0.95em;
+    }
+
+    .mc-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 0.88em;
+      align-items: flex-start;
+    }
+    .mc-row .icon { flex-shrink: 0; font-weight: 700; }
+    .mc-dp  .icon { color: #1d4ed8; }
+    .mc-ql  .icon { color: #d97706; }
+    .mc-dqn .icon { color: #7c3aed; }
+
+    /* ── Key insight box ── */
+    .insight-box {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 36px;
+    }
+    .ib-card {
+      border-radius: 8px;
+      padding: 16px 18px;
+      font-size: 0.92em;
+    }
+    .ib-exact  { background: #eff6ff; border: 1px solid #bfdbfe; border-top: 4px solid #2563eb; }
+    .ib-sample { background: #fff7ed; border: 1px solid #fed7aa; border-top: 4px solid #ea580c; }
+    .ib-card h3 { font-weight: 800; font-size: 0.97em; margin-bottom: 8px; }
+    .ib-exact  h3 { color: #1e3a8a; }
+    .ib-sample h3 { color: #9a3412; }
+
+    /* ── Worked example ── */
+    .example-section { margin-bottom: 36px; }
+
+    .example-scenario {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 18px 22px;
+      margin-bottom: 18px;
+      font-size: 0.93em;
+    }
+    .example-scenario h3 { font-weight: 800; color: #1a1a2e; margin-bottom: 10px; font-size: 0.97em; }
+    .scenario-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 6px;
+      align-items: center;
+    }
+    .sr-label {
+      font-weight: 700;
+      font-size: 0.85em;
+      min-width: 90px;
+      color: #555;
+    }
+    .sr-val {
+      font-family: 'Courier New', monospace;
+      font-weight: 700;
+      border-radius: 5px;
+      padding: 2px 9px;
+      font-size: 0.93em;
+    }
+    .sv-state  { background: #dbeafe; color: #1e3a8a; }
+    .sv-action { background: #dcfce7; color: #166534; }
+    .sv-reward { background: #fde68a; color: #78350f; }
+    .sv-next   { background: #ede9fe; color: #4c1d95; }
+    .sv-gamma  { background: #f1f5f9; color: #475569; }
+
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .calc-box {
+      border-radius: 8px;
+      overflow: hidden;
+      font-size: 0.88em;
+    }
+    .calc-box .cb-header {
+      padding: 9px 14px;
+      font-weight: 800;
+      font-size: 0.9em;
+      color: #fff;
+    }
+    .cb-dp  .cb-header { background: #1d4ed8; }
+    .cb-ql  .cb-header { background: #d97706; }
+    .cb-dqn .cb-header { background: #7c3aed; }
+    .calc-box .cb-body { padding: 13px 14px; }
+    .cb-dp  .cb-body { background: #eff6ff; }
+    .cb-ql  .cb-body { background: #fffbeb; }
+    .cb-dqn .cb-body { background: #faf5ff; }
+    .calc-step {
+      font-family: 'Courier New', monospace;
+      font-size: 0.9em;
+      margin-bottom: 5px;
+      line-height: 1.7;
+    }
+    .calc-result {
+      margin-top: 8px;
+      font-family: 'Courier New', monospace;
+      font-weight: 800;
+      font-size: 0.95em;
+      padding: 6px 10px;
+      border-radius: 5px;
+      text-align: center;
+    }
+    .cb-dp  .calc-result { background: #dbeafe; color: #1e3a8a; }
+    .cb-ql  .calc-result { background: #fde68a; color: #78350f; }
+    .cb-dqn .calc-result { background: #ddd6fe; color: #4c1d95; }
+    .calc-plain {
+      margin-top: 8px;
+      font-size: 0.85em;
+      color: #555;
+      line-height: 1.5;
+    }
+
+    /* ── Convergence intuition ── */
+    .convergence-section { margin-bottom: 36px; }
+
+    .conv-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+    .conv-step {
+      display: grid;
+      grid-template-columns: 28px 1fr;
+      gap: 12px;
+      align-items: start;
+      position: relative;
+    }
+    .conv-step:not(:last-child)::before {
+      content: '';
+      position: absolute;
+      left: 13px;
+      top: 28px;
+      bottom: 0;
+      width: 2px;
+      background: #fde68a;
+    }
+    .cs-num {
+      width: 26px; height: 26px;
+      border-radius: 50%;
+      background: #d97706;
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.8em;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; z-index: 1;
+    }
+    .cs-body { padding: 4px 0 20px; font-size: 0.93em; }
+    .cs-body strong { color: #d97706; }
+
+    /* ── Comparison table ── */
+    .comparison-section { margin-bottom: 36px; }
+
+    table.main {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.91em;
+    }
+    table.main thead tr { background: #1a1a2e; color: #fff; }
+    table.main thead th { padding: 11px 14px; text-align: left; font-weight: 700; }
+    table.main thead th:first-child { width: 26%; }
+    table.main tbody tr:nth-child(even) { background: #f8f9fa; }
+    table.main tbody tr:nth-child(odd)  { background: #fff; }
+    table.main tbody td {
+      padding: 9px 14px;
+      border-bottom: 1px solid #e0e0e0;
+      vertical-align: middle;
+    }
+    table.main tbody td:first-child { font-weight: 700; color: #d97706; }
+    .dp-cell  { color: #1e3a8a; font-weight: 600; }
+    .ql-cell  { color: #92400e; font-weight: 600; }
+    .dqn-cell { color: #4c1d95; font-weight: 600; }
+
+    /* ── Summary ── */
+    .summary {
+      background: #1a1a2e;
+      color: #fff;
+      border-radius: 10px;
+      padding: 26px 30px;
+    }
+    .summary .big-rule {
+      font-size: 1.1em;
+      font-weight: 800;
+      color: #fbbf24;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .sg-card {
+      border-radius: 8px;
+      padding: 14px;
+      font-size: 0.88em;
+    }
+    .sg-dp  { background: #1e3a5f; border-top: 3px solid #3b82f6; }
+    .sg-ql  { background: #3d1f00; border-top: 3px solid #f59e0b; }
+    .sg-dqn { background: #2d1659; border-top: 3px solid #a78bfa; }
+    .sg-card h4 { font-weight: 800; margin-bottom: 6px; }
+    .sg-dp  h4 { color: #93c5fd; }
+    .sg-ql  h4 { color: #fde68a; }
+    .sg-dqn h4 { color: #c4b5fd; }
+    .sg-card p { color: #ccc; line-height: 1.55; }
+    .sg-target {
+      font-family: 'Courier New', monospace;
+      font-size: 0.88em;
+      border-radius: 5px;
+      padding: 5px 8px;
+      margin-top: 8px;
+    }
+    .sg-dp  .sg-target { background: #172554; color: #93c5fd; }
+    .sg-ql  .sg-target { background: #451a03; color: #fde68a; }
+    .sg-dqn .sg-target { background: #1e0a40; color: #c4b5fd; }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      .page { box-shadow: none; border-radius: 0; padding: 30px 40px; max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Header -->
+  <div class="header">
+    <h1>The Bellman Target: An Intuitive Guide</h1>
+    <h3>Dr. Elbasheer</h3>
+    <div class="subtitle">Used in Dynamic Programming, Q-learning, and DQN. The formula is the same. What changes is how we compute it.</div>
+  </div>
+
+  <!-- Analogy first -->
+  <div class="analogy-section">
+    <div class="section-heading">Start Here: What is a target?</div>
+    <div class="analogy-grid">
+      <div class="analogy-card ac-gps">
+        <h3>A GPS Updating Its Route</h3>
+        <p>You are driving and your GPS estimates it will take 30 minutes to arrive.
+        You take a turn and hit traffic. The GPS now recalculates and says 45 minutes.
+        That new estimate, based on what just happened, is the <strong>updated target</strong>.
+        Your old estimate was wrong. You move toward the new one.</p>
+      </div>
+      <div class="analogy-card ac-rl">
+        <h3>An RL Agent Updating Its Estimate</h3>
+        <p>The agent estimates that being in state S1 is worth Q = 2.0.
+        It takes an action, receives a reward, and lands in a new state.
+        Based on that experience, it computes a better-informed estimate called the
+        <strong>Bellman target</strong>. It then nudges Q(S1) toward that target.</p>
+      </div>
+    </div>
+
+    <div class="core-definition">
+      <div class="def-label">The Bellman Target: Core Formula</div>
+      <div class="def-formula">
+        Target &nbsp;=&nbsp; <span class="hl-r">r</span> &nbsp;+&nbsp; <span class="hl-g">&gamma;</span> &nbsp;&times;&nbsp; <span class="hl-fv">best future value</span>
+      </div>
+      <div class="def-parts">
+        <div class="def-part dp-r">
+          <div class="part-sym">r</div>
+          <p>The reward received <em>right now</em> after taking the action. This is immediate, certain, and directly observed.</p>
+        </div>
+        <div class="def-part dp-g">
+          <div class="part-sym">&gamma; (gamma)</div>
+          <p>The discount factor (between 0 and 1). Controls how much the agent cares about future rewards vs immediate ones. Close to 1 = patient. Close to 0 = greedy.</p>
+        </div>
+        <div class="def-part dp-fv">
+          <div class="part-sym">best future value</div>
+          <p>The estimated value of the <em>next state</em> under the best possible future action. This is where the three methods differ.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Formula dissection -->
+  <div class="formula-section">
+    <div class="section-heading">The full update rule (dissected)</div>
+    <p style="font-size:0.93em; margin-bottom:14px; color:#444;">
+      The agent does not jump all the way to the target. It takes a small step toward it.
+      Here is the full Q-learning update broken into its parts:
+    </p>
+    <div class="formula-dissect">
+      <div class="fd-formula-row">
+        <span style="color:#60a5fa;">Q(s,a)</span>
+        &larr;
+        <span style="color:#60a5fa;">Q(s,a)</span>
+        &nbsp;+&nbsp;
+        <span style="color:#bd93f9;">&alpha;</span>
+        &nbsp;[&nbsp;
+        <span style="color:#fbbf24;">r</span>
+        &nbsp;+&nbsp;
+        <span style="color:#8be9fd;">&gamma;</span>
+        <span style="color:#a8ff78;"> max<sub>a'</sub> Q(s',a')</span>
+        &nbsp;&minus;&nbsp;
+        <span style="color:#ff79c6;">Q(s,a)</span>
+        &nbsp;]
+      </div>
+      <div class="fd-parts-row">
+        <div class="fd-part fdp-q">
+          <span class="fd-sym">Q(s,a)</span>
+          Current estimate of how good it is to be in state s and take action a
+        </div>
+        <div class="fd-part fdp-r">
+          <span class="fd-sym">r</span>
+          Reward just received. Immediate, real, not estimated
+        </div>
+        <div class="fd-part fdp-g">
+          <span class="fd-sym">&gamma; max Q(s',a')</span>
+          Discounted value of the best action from the next state
+        </div>
+        <div class="fd-part fdp-fv" style="background:#fff5f5;">
+          <span class="fd-sym" style="color:#dc2626;">[ target - Q(s,a) ]</span>
+          TD Error: how wrong the current estimate is. Positive = underestimated. Negative = overestimated
+        </div>
+        <div class="fd-part" style="background:#fdf4ff;">
+          <span class="fd-sym" style="color:#7c3aed;">&alpha;</span>
+          Learning rate: controls how big a step to take toward the target (0 to 1)
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Nudge visual -->
+  <div class="tderror-section">
+    <div class="section-heading">The "Nudge" idea: Not a jump, a step</div>
+    <div class="nudge-visual">
+      <p style="font-size:0.93em; color:#444; margin-bottom:10px;">
+        After computing the Bellman target, the agent does not set Q(s,a) = target immediately.
+        That would be unstable. Instead it moves a fraction &alpha; of the way toward the target.
+        This is the key reason RL training is gradual.
+      </p>
+      <div class="nudge-track">
+        <div class="nudge-line"></div>
+        <div class="nudge-line-fill"></div>
+        <div class="nudge-marker nm-current">
+          <div class="nudge-dot"></div>
+          <div class="nudge-mlabel">Current Q(s,a) = 2.0</div>
+        </div>
+        <div class="nudge-marker nm-update">
+          <div class="nudge-dot"></div>
+          <div class="nudge-mlabel">After update = 2.8</div>
+        </div>
+        <div class="nudge-marker nm-target">
+          <div class="nudge-dot"></div>
+          <div class="nudge-mlabel">Target = 6.0</div>
+        </div>
+      </div>
+
+      <div class="nudge-equations">
+        <div class="ne-box ne-err">
+          <div class="ne-label">TD Error (how wrong we are)</div>
+          <div class="ne-formula">Target - Q(s,a) = 6.0 - 2.0 = 4.0</div>
+        </div>
+        <div class="ne-box ne-step">
+          <div class="ne-label">Update step (&alpha; = 0.2)</div>
+          <div class="ne-formula">Q(s,a) = 2.0 + 0.2 x 4.0 = 2.8</div>
+        </div>
+      </div>
+
+      <p style="font-size:0.88em; color:#666; margin-top:10px; font-style:italic;">
+        After many episodes the agent repeats this process. Each time the target improves because Q estimates improve.
+        Eventually, the estimates stabilize at the true values. That is convergence.
+      </p>
+    </div>
+  </div>
+
+  <!-- Three methods -->
+  <div class="methods-section">
+    <div class="section-heading">How each method computes the Bellman target</div>
+    <p style="font-size:0.93em; margin-bottom:14px; color:#444;">
+      The structure of the target is <strong>identical</strong> across all three methods:
+      <code style="background:#f1f5f9; padding:2px 6px; border-radius:4px;">r + &gamma; &times; best future value</code>.
+      What differs is how "best future value" is obtained.
+    </p>
+
+    <div class="methods-grid">
+      <!-- DP -->
+      <div class="method-col mc-dp">
+        <div class="mc-header">Dynamic Programming</div>
+        <div class="mc-body">
+          <span class="mc-tag">Model Known</span>
+          <div class="mc-formula-box">
+V(s) = max<sub>a</sub> &Sigma;<sub>s'</sub> P(s'|s,a)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[ R(s,a) + &gamma; V(s') ]
+          </div>
+          <div class="mc-target-box">
+            <div class="tbox-label">Bellman Target</div>
+            <div class="tbox-val">R(s,a) + &gamma; V(s')</div>
+            <div style="margin-top:6px; font-size:0.88em;">averaged over ALL next states using known P(s'|s,a)</div>
+          </div>
+          <div class="mc-row"><span class="icon">+</span><span>Uses the full transition model</span></div>
+          <div class="mc-row"><span class="icon">+</span><span>Exact expectation, no randomness</span></div>
+          <div class="mc-row"><span class="icon">+</span><span>No interaction with environment needed</span></div>
+        </div>
+      </div>
+
+      <!-- Q-learning -->
+      <div class="method-col mc-ql">
+        <div class="mc-header">Q-learning</div>
+        <div class="mc-body">
+          <span class="mc-tag">Model Unknown</span>
+          <div class="mc-formula-box">
+Q(s,a) &larr; Q(s,a) + &alpha; [<br>
+&nbsp;&nbsp;r + &gamma; max<sub>a'</sub> Q(s',a')<br>
+&nbsp;&nbsp;- Q(s,a) ]
+          </div>
+          <div class="mc-target-box">
+            <div class="tbox-label">Bellman Target</div>
+            <div class="tbox-val">r + &gamma; max Q(s',a')</div>
+            <div style="margin-top:6px; font-size:0.88em;">computed from ONE observed transition (s, a, r, s')</div>
+          </div>
+          <div class="mc-row"><span class="icon">+</span><span>No model needed</span></div>
+          <div class="mc-row"><span class="icon">+</span><span>Sampled target from real experience</span></div>
+          <div class="mc-row"><span class="icon">+</span><span>Q values stored in a table</span></div>
+        </div>
+      </div>
+
+      <!-- DQN -->
+      <div class="method-col mc-dqn">
+        <div class="mc-header">DQN</div>
+        <div class="mc-body">
+          <span class="mc-tag">Model Unknown + Neural Net</span>
+          <div class="mc-formula-box">
+y = r + &gamma; max<sub>a'</sub><br>
+&nbsp;&nbsp;&nbsp;Q(s', a' ; &theta;<sup>-</sup>)
+          </div>
+          <div class="mc-target-box">
+            <div class="tbox-label">Bellman Target</div>
+            <div class="tbox-val">r + &gamma; max Q(s',a'; &theta;<sup>-</sup>)</div>
+            <div style="margin-top:6px; font-size:0.88em;">&theta;<sup>-</sup> = frozen target network weights</div>
+          </div>
+          <div class="mc-row"><span class="icon">+</span><span>Same structure as Q-learning</span></div>
+          <div class="mc-row"><span class="icon">+</span><span>Q approximated by neural network</span></div>
+          <div class="mc-row"><span class="icon">+</span><span>Target network keeps target stable</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Key insight -->
+    <div class="insight-box" style="margin-top:16px;">
+      <div class="ib-card ib-exact">
+        <h3>DP uses an exact target</h3>
+        <p>Because the model is known, DP computes the true expected value by summing over
+        <em>all possible</em> next states, weighted by their probabilities. There is no guesswork.
+        The target is mathematically exact at every step.</p>
+      </div>
+      <div class="ib-card ib-sample">
+        <h3>Q-learning and DQN use a sampled target</h3>
+        <p>Because the model is unknown, they observe one transition and use that single sample
+        as an estimate of the expectation. Over many steps and many different states,
+        these noisy estimates average out and converge to the true values.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Worked example -->
+  <div class="example-section">
+    <div class="section-heading">Our example: Vacuum Cleaner Agent</div>
+
+    <div class="example-scenario">
+      <h3>The transition we observed:</h3>
+      <div class="scenario-row">
+        <span class="sr-label">Current state</span>
+        <span class="sr-val sv-state">Room 1 (S1)</span>
+      </div>
+      <div class="scenario-row">
+        <span class="sr-label">Action taken</span>
+        <span class="sr-val sv-action">Navigate</span>
+      </div>
+      <div class="scenario-row">
+        <span class="sr-label">Reward received</span>
+        <span class="sr-val sv-reward">r = 0</span>
+      </div>
+      <div class="scenario-row">
+        <span class="sr-label">Next state</span>
+        <span class="sr-val sv-next">Trash (S3)</span>
+      </div>
+      <div class="scenario-row">
+        <span class="sr-label">Parameters</span>
+        <span class="sr-val sv-gamma">&gamma; = 0.9 &nbsp;|&nbsp; &alpha; = 0.2 &nbsp;|&nbsp; Current Q(S1, Navigate) = 2.0</span>
+      </div>
+      <div style="margin-top: 10px; font-size:0.88em; color:#555;">
+        Assume the best Q-value from Trash (S3) is Q(S3, Clean) = 10.0 (emptying trash gives reward 10)
+      </div>
+    </div>
+
+    <div class="calc-grid">
+      <div class="calc-box cb-dp">
+        <div class="cb-header">Dynamic Programming</div>
+        <div class="cb-body">
+          <div class="calc-step">Knows: P(S3|S1, Navigate) = 0.8</div>
+          <div class="calc-step">Knows: P(S2|S1, Navigate) = 0.2</div>
+          <div class="calc-step">V(S3) = 10.0, V(S2) = 3.0</div>
+          <div class="calc-step">Target = 0 + 0.9 &times;</div>
+          <div class="calc-step">[0.8&times;10 + 0.2&times;3]</div>
+          <div class="calc-result">Target = 7.74</div>
+          <div class="calc-plain">Exact, weighted average over all next states</div>
+        </div>
+      </div>
+      <div class="calc-box cb-ql">
+        <div class="cb-header">Q-learning</div>
+        <div class="cb-body">
+          <div class="calc-step">Observed: landed in S3</div>
+          <div class="calc-step">max Q(S3, a') = 10.0</div>
+          <div class="calc-step">Target = 0 + 0.9 &times; 10.0</div>
+          <div class="calc-step">Target = 9.0</div>
+          <div class="calc-step">Update: Q += 0.2 &times; (9.0 - 2.0)</div>
+          <div class="calc-result">Q(S1, Nav) = 3.4</div>
+          <div class="calc-plain">One sample, one step. Repeated enough times, converges to truth</div>
+        </div>
+      </div>
+      <div class="calc-box cb-dqn">
+        <div class="cb-header">DQN</div>
+        <div class="cb-body">
+          <div class="calc-step">Observed: landed in S3</div>
+          <div class="calc-step">Target net: Q(S3, a'; &theta;<sup>-</sup>)</div>
+          <div class="calc-step">max = 10.0 (from frozen net)</div>
+          <div class="calc-step">y = 0 + 0.9 &times; 10.0 = 9.0</div>
+          <div class="calc-step">Loss = (y - Q<sub>online</sub>)&sup2;</div>
+          <div class="calc-result">Backprop updates &theta;</div>
+          <div class="calc-plain">Same target as Q-learning, but network weights updated via gradient descent</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Why it converges -->
+  <div class="convergence-section">
+    <div class="section-heading">Why does chasing the Target eventually work?</div>
+    <div class="conv-steps">
+      <div class="conv-step">
+        <div class="cs-num">1</div>
+        <div class="cs-body"><strong>Early on:</strong> Q estimates are random and inaccurate. The target is noisy too, because it uses Q(s',a') which is also inaccurate.</div>
+      </div>
+      <div class="conv-step">
+        <div class="cs-num">2</div>
+        <div class="cs-body"><strong>As training continues:</strong> Q estimates improve. Each visit to a state refines its value. Better Q estimates produce better targets.</div>
+      </div>
+      <div class="conv-step">
+        <div class="cs-num">3</div>
+        <div class="cs-body"><strong>Eventually:</strong> the targets stabilize because the Q estimates themselves stabilize. When Q(s,a) = target for all states and actions, the algorithm has converged.</div>
+      </div>
+      <div class="conv-step">
+        <div class="cs-num">4</div>
+        <div class="cs-body"><strong>At convergence:</strong> Q*(s,a) = r + &gamma; max Q*(s',a'). The Bellman equation is satisfied. The policy is optimal. Training stops naturally.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Comparison table -->
+  <div class="comparison-section">
+    <div class="section-heading">Let see the comparison of all three methods</div>
+    <table class="main">
+      <thead>
+        <tr>
+          <th>Property</th>
+          <th>Dynamic Programming</th>
+          <th>Q-learning</th>
+          <th>DQN</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Uses Bellman target</td>
+          <td class="dp-cell">Yes</td>
+          <td class="ql-cell">Yes</td>
+          <td class="dqn-cell">Yes</td>
+        </tr>
+        <tr>
+          <td>Target form</td>
+          <td class="dp-cell">r + &gamma; V(s')</td>
+          <td class="ql-cell">r + &gamma; max Q(s',a')</td>
+          <td class="dqn-cell">r + &gamma; max Q(s',a'; &theta;<sup>-</sup>)</td>
+        </tr>
+        <tr>
+          <td>How "future value" is computed</td>
+          <td class="dp-cell">Exact sum over all s' using model</td>
+          <td class="ql-cell">One observed s' from experience</td>
+          <td class="dqn-cell">One observed s', using target network</td>
+        </tr>
+        <tr>
+          <td>Requires environment model</td>
+          <td class="dp-cell">Yes (P and R must be known)</td>
+          <td class="ql-cell">No</td>
+          <td class="dqn-cell">No</td>
+        </tr>
+        <tr>
+          <td>Target is exact or sampled</td>
+          <td class="dp-cell">Exact expectation</td>
+          <td class="ql-cell">Sampled (one transition)</td>
+          <td class="dqn-cell">Sampled (one transition)</td>
+        </tr>
+        <tr>
+          <td>Q stored as</td>
+          <td class="dp-cell">Value table V(s)</td>
+          <td class="ql-cell">Q-table Q(s,a)</td>
+          <td class="dqn-cell">Neural network weights &theta;</td>
+        </tr>
+        <tr>
+          <td>Stability mechanism</td>
+          <td class="dp-cell">Exact model guarantees stability</td>
+          <td class="ql-cell">Small &alpha; keeps updates gradual</td>
+          <td class="dqn-cell">Frozen target network + replay buffer</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Summary -->
+  <div class="summary">
+    <div class="big-rule">The one thing to remember</div>
+    <div class="summary-grid">
+      <div class="sg-card sg-dp">
+        <h4>Dynamic Programming</h4>
+        <p>Has the full model. Computes the target exactly by averaging over all possible next states. No experience needed.</p>
+        <div class="sg-target">Target = &Sigma;<sub>s'</sub> P(s'|s,a) [r + &gamma; V(s')]</div>
+      </div>
+      <div class="sg-card sg-ql">
+        <h4>Q-learning</h4>
+        <p>No model. Estimates the target from one sampled transition. Repeats many times until the estimates converge.</p>
+        <div class="sg-target">Target = r + &gamma; max<sub>a'</sub> Q(s', a')</div>
+      </div>
+      <div class="sg-card sg-dqn">
+        <h4>DQN</h4>
+        <p>Same target as Q-learning. Q is a neural network. Frozen target network makes the training goal temporarily stable.</p>
+        <div class="sg-target">Target = r + &gamma; max<sub>a'</sub> Q(s', a'; &theta;<sup>-</sup>)</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
